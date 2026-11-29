@@ -17,11 +17,14 @@ const routes = [
     { path: '/operations',      name: 'operations',     children: operationsRoutes },
     { path: '/administration',  name: 'administration', children: administrationRoutes },
     { path: '/alerts',          name: 'alerts',         children: alertsRoutes },
+    // Both /home and the root path redirect to the operations dashboard.
     { path: '/home',            redirect: '/operations/dashboard' },
     { path: '/',                redirect: '/operations/dashboard' },
+    // Catch-all route: any unknown path shows the page not found view.
     { path: '/:pathMatch(.*)*', name: 'not-found', component: pageNotFound, meta: { title: 'Página no encontrada' } }
 ];
 
+// Creates the router in history mode, using the base URL configured in Vite.
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
     routes: routes,
@@ -30,6 +33,7 @@ const router = createRouter({
 // antes de cambiar de página ponemos el título y revisamos si hay sesión
 router.beforeEach((to) => {
     document.title = `SecurityBus - ${to.meta['title']}`;
+    // The authentication guard sends the user to the login when there is no active session.
     return authenticationGuard(to);
 });
 

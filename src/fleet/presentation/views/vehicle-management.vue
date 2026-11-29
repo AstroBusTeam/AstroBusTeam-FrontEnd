@@ -5,6 +5,7 @@ import {useConfirm} from "primevue";
 import useFleetStore from "../../application/fleet.store.js";
 import {Vehicle} from "../../domain/model/vehicle.entity.js";
 
+// Initializes translation, confirmation dialog, and fleet state services.
 const { t } = useI18n();
 const confirm = useConfirm();
 const fleetStore = useFleetStore();
@@ -16,21 +17,27 @@ const statusOptions = computed(() => [
   { label: t('vehicle-status.maintenance'), value: 'maintenance', severity: 'warn' }
 ]);
 
+// estado del formulario
 const dialogVisible = ref(false);
 const form = ref(new Vehicle({}));
+// Determines whether the vehicle form is editing an existing record.
 const isEdit = computed(() => form.value.id !== null);
 
+// solo se piden los buses si todavía no están cargados
 onMounted(() => {
   if (!fleetStore.vehiclesLoaded) fleetStore.fetchVehicles();
 });
 
+// opción de estado (texto y color) para la etiqueta
 const statusOf = (value) => statusOptions.value.find(option => option.value === value);
 
+// abrir el formulario vacío
 const openNew = () => {
   form.value = new Vehicle({});
   dialogVisible.value = true;
 };
 
+// abrir el formulario con los datos del bus
 const openEdit = (vehicle) => {
   form.value = new Vehicle({...vehicle});
   dialogVisible.value = true;
@@ -38,6 +45,7 @@ const openEdit = (vehicle) => {
 
 // si tiene id se actualiza, si no se crea
 const saveVehicle = () => {
+  // placa y código siempre en mayúsculas
   const vehicle = new Vehicle({...form.value, plate: form.value.plate.toUpperCase(), code: form.value.code.toUpperCase()});
   if (isEdit.value) fleetStore.updateVehicle(vehicle); else fleetStore.addVehicle(vehicle);
   dialogVisible.value = false;
@@ -57,6 +65,7 @@ const confirmDelete = (vehicle) => {
 </script>
 
 <template>
+  <!-- Displays the vehicle management title, total vehicle count, and registration button. -->
   <div class="flex justify-content-between align-items-end flex-wrap gap-3 mb-3">
     <div>
       <h1 class="sb-title">{{ t('vehicles.title') }}</h1>

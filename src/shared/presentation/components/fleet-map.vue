@@ -19,7 +19,9 @@ const COLUMNS = 5;
 const ROWS = 4;
 
 const currentZoom = ref(props.zoom);
+// Map images (tiles) currently shown in the grid.
 const tiles = ref([]);
+// Marker whose popup is open; null when no popup is shown.
 const selectedMarker = ref(null);
 
 // convierte latitud y longitud a pixeles
@@ -53,6 +55,7 @@ function markerStyle(marker) {
   return { left: `${pixel.x - origin.value.x}px`, top: `${pixel.y - origin.value.y}px` };
 }
 
+// Frees the memory used by the downloaded images (blob URLs).
 function releaseTiles() {
   tiles.value.forEach(tile => tile.url && URL.revokeObjectURL(tile.url));
 }
@@ -77,6 +80,7 @@ function loadTiles() {
 }
 
 // botones de zoom
+// The zoom is limited between levels 11 and 18.
 function zoomIn()  { if (currentZoom.value < 18) currentZoom.value++; }
 function zoomOut() { if (currentZoom.value > 11) currentZoom.value--; }
 

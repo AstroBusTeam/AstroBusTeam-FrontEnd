@@ -36,6 +36,7 @@ const overspeedEvents = computed(() => assessment.value.overspeedEvents);
 const behaviorLabels = { good: 'speed.good', regular: 'speed.regular', risk: 'speed.risk', unknown: 'speed.unknown' };
 const behaviorSeverities = { good: 'success', regular: 'warn', risk: 'danger', unknown: 'secondary' };
 
+// Loads shifts, drivers, and vehicles only when their data has not been fetched.
 onMounted(() => {
   if (!operationsStore.shiftsLoaded) operationsStore.fetchShifts();
   if (!fleetStore.driversLoaded) fleetStore.fetchDrivers();
@@ -48,6 +49,7 @@ const toggleShift = (id) => {
 };
 
 const vehicleCode = (vehicleId) => fleetStore.getVehicleById(vehicleId)?.code ?? '—';
+// Extracts the hour and minute from a timestamp, using a fallback for missing values.
 const hour = (dateTime) => dateTime ? dateTime.slice(11, 16) : '--:--';
 const month = (date) => t(`months.${MONTH_KEYS[parseInt(date.slice(5, 7)) - 1]}`);
 const day = (date) => date.slice(8, 10);

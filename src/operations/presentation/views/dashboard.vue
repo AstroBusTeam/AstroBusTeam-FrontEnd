@@ -28,6 +28,7 @@ const checklist = ref([
 const vehicle = computed(() => iamStore.currentVehicle);
 // turno que se muestra en el dashboard
 const shift = computed(() => operationsStore.getCurrentShift(iamStore.currentDriver.id));
+// Checks whether all required service closure tasks have been completed.
 const isProtocolComplete = computed(() => checklist.value.every(item => item.done));
 
 // velocidad del turno actual
@@ -41,7 +42,7 @@ const speedPanelClass = computed(() => ({
   'speed-panel-warning': speedState.value === 'warning',
   'speed-panel-overspeed': speedState.value === 'overspeed'
 }));
-
+// Builds reactive map markers using the current vehicle location and speed.
 const vehicleMarkers = computed(() => [{
   id: vehicle.value.id, latitude: vehicle.value.latitude, longitude: vehicle.value.longitude,
   label: vehicle.value.code, title: vehicle.value.code,
@@ -54,6 +55,7 @@ onMounted(() => {
   clock = setInterval(() => now.value = new Date(), 1000);
 });
 
+// Clears the clock interval when the dashboard component is unmounted.
 onUnmounted(() => clearInterval(clock));
 
 // si el servicio está activo empieza la simulación

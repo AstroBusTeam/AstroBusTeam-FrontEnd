@@ -29,9 +29,17 @@ import {
 } from "primevue";
 // rutas de la app
 import router from "./router.js";
+// cuando el token vence se cierra la sesión y se vuelve al acceso
+import {setUnauthorizedHandler} from "./shared/infrastructure/auth-token.js";
+import useIamStore from "./iam/application/iam.store.js";
 
 // la licencia de PrimeVue está en el archivo .env
 const primeUiLicenseKey = import.meta.env.VITE_PRIME_UI_LICENSE_KEY;
+
+setUnauthorizedHandler(() => {
+    useIamStore().signOut();
+    router.push({ name: 'iam-identity-verification' });
+});
 
 // creamos la app y le agregamos idiomas, PrimeVue y el router
 createApp(App)

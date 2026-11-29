@@ -4,6 +4,7 @@ import {useI18n} from "vue-i18n";
 import {useRoute, useRouter} from "vue-router";
 import useAlertsStore from "../../application/alerts.store.js";
 import useFleetStore from "../../../fleet/application/fleet.store.js";
+import useIamStore from "../../../iam/application/iam.store.js";
 import FleetMap from "../../../shared/presentation/components/fleet-map.vue";
 
 const { t } = useI18n();
@@ -11,6 +12,7 @@ const route = useRoute();
 const router = useRouter();
 const alertsStore = useAlertsStore();
 const fleetStore = useFleetStore();
+const iamStore = useIamStore();
 
 // alerta según el id de la url y el bus que la envió
 const alert = computed(() => alertsStore.getAlertById(route.params.id));
@@ -74,8 +76,8 @@ onMounted(() => {
 
           <!-- acciones: confirmar, reenviar o volver -->
           <div class="flex gap-2 mt-4">
-            <pv-button v-if="!alert.isConfirmed" label="CONFIRMAR ALERTA" icon="pi pi-check" @click="alertsStore.confirmAlert(alert)"/>
-            <pv-button v-if="!alert.isConfirmed && !alert.isCritical" label="REENVIAR" icon="pi pi-refresh" severity="secondary"
+            <pv-button v-if="iamStore.isStaff && !alert.isConfirmed" label="CONFIRMAR ALERTA" icon="pi pi-check" @click="alertsStore.confirmAlert(alert)"/>
+            <pv-button v-if="iamStore.isStaff && !alert.isConfirmed && !alert.isCritical" label="REENVIAR" icon="pi pi-refresh" severity="secondary"
                        @click="alertsStore.resendAlert(alert)"/>
             <pv-button label="CERRAR VISTA" severity="secondary" outlined @click="router.push({ name: 'alerts-logs' })"/>
           </div>

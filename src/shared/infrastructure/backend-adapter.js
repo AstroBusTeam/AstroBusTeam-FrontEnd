@@ -35,6 +35,15 @@ const todayAsText = () => nowAsText().slice(0, 10);
 const catalog = {routes: [], alertTypes: [], channels: [], recipients: []};
 let catalogPromise = null;
 
+// borra los catálogos guardados (al cambiar de sesión pueden cambiar los permisos)
+export function resetCatalog() {
+    catalogPromise = null;
+    catalog.routes = [];
+    catalog.alertTypes = [];
+    catalog.channels = [];
+    catalog.recipients = [];
+}
+
 // carga los catálogos una sola vez; si falla se permite volver a intentar
 function loadCatalog(force = false) {
     if (force || catalogPromise === null) {
@@ -77,7 +86,7 @@ async function resolveRouteId(text) {
     const wanted = norm(text);
     // primero coincidencia exacta y luego parcial
     const found = catalog.routes.find((r) =>
-        norm(r.code) === wanted || norm(r.name) === wanted || norm(`${r.code} ${r.name}`) === wanted)
+            norm(r.code) === wanted || norm(r.name) === wanted || norm(`${r.code} ${r.name}`) === wanted)
         ?? catalog.routes.find((r) => wanted !== "" && (norm(r.name).includes(wanted) || wanted.includes(norm(r.code))));
     if (found) return found.id;
     // ruta nueva con un código generado y datos por completar

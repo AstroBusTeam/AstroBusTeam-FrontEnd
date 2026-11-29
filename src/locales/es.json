@@ -24,6 +24,22 @@
     "credits": "Hecho por AstroBus Team"
   },
   "iam": {
+    "staff": {
+      "badge": "Acceso de la empresa",
+      "hero-title": "Administración de la flota",
+      "hero-subtitle": "Inicia sesión con tu cuenta de la empresa para gestionar conductores, vehículos y alertas.",
+      "title": "Acceso de la empresa",
+      "subtitle": "Ingresa tu usuario y tu contraseña.",
+      "username": "Usuario",
+      "username-placeholder": "Tu usuario",
+      "password": "Contraseña",
+      "password-placeholder": "Tu contraseña",
+      "submit": "Iniciar sesión",
+      "link": "Acceso de la empresa (administrador u operador)",
+      "driver-link": "Acceso conductor",
+      "role-admin": "Administrador",
+      "role-operator": "Operador"
+    },
     "title": "Verificación de identidad",
     "subtitle": "Ingresa tu código de empleado para iniciar el turno.",
     "hero-title": "Vigilancia operativa en tiempo real.",
@@ -41,6 +57,12 @@
     "start-shift": "INICIAR TURNO",
     "continue": "Seguir",
     "errors": {
+      "credentials-title": "Credenciales inválidas",
+      "credentials-detail": "El usuario o la contraseña son incorrectos.",
+      "inactive-title": "Usuario no permitido",
+      "inactive-detail": "Tu usuario está inactivo. Comunícate con el administrador.",
+      "not-staff-title": "Cuenta de conductor",
+      "not-staff-detail": "Los conductores ingresan con su código de empleado en el acceso del conductor.",
       "invalid-code-title": "Código inválido",
       "invalid-code-detail": "El código no coincide con los registros actuales.",
       "unauthorized-title": "Conductor no autorizado",

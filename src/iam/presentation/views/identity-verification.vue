@@ -16,6 +16,8 @@ const errorCode = ref(null);
 // conductor y bus que se encontraron con el código
 const verifiedDriver = ref(null);
 const verifiedVehicle = ref(null);
+// token que entregó el backend al verificar el código
+const verifiedSession = ref(null);
 // muestra la pantalla de acceso autorizado
 const authorized = ref(false);
 
@@ -40,11 +42,12 @@ const verify = async () => {
   }
   verifiedDriver.value = result.driver;
   verifiedVehicle.value = result.vehicle;
+  verifiedSession.value = { token: result.token, expiresAt: result.expiresAt };
 };
 
 // inicia sesión y muestra la pantalla verde
 const startShift = () => {
-  iamStore.signIn(verifiedDriver.value, verifiedVehicle.value);
+  iamStore.signIn(verifiedDriver.value, verifiedVehicle.value, verifiedSession.value);
   authorized.value = true;
 };
 
@@ -93,6 +96,13 @@ const goToDashboard = () => {
           <i class="pi pi-times-circle mr-2"/>
           <strong>{{ t(errorMessages[errorCode].title) }}</strong>
           <div class="text-sm">{{ t(errorMessages[errorCode].detail) }}</div>
+        </div>
+
+        <!-- acceso de la empresa (administrador u operador) -->
+        <div class="mt-3">
+          <router-link :to="{ name: 'iam-staff-sign-in' }" class="sb-accent text-sm">
+            {{ t('iam.staff.link') }}
+          </router-link>
         </div>
 
         <!-- tarjeta del conductor verificado -->

@@ -21,7 +21,7 @@ const currentSpeed = computed(() => Math.round(shift.value?.speedKmh ?? 0));
 const maxSpeed = computed(() => Math.round(shift.value?.maxSpeedKmh ?? 0));
 const overspeedEvents = computed(() => shift.value?.overspeedEvents ?? 0);
 
-// mi bus y las alertas sin confirmar
+// mi bus y mis alertas sin confirmar (el backend solo le devuelve al conductor las suyas)
 const markers = computed(() => [
   {
     id: `vehicle-${vehicle.value.id}`, latitude: vehicle.value.latitude, longitude: vehicle.value.longitude,
@@ -30,16 +30,19 @@ const markers = computed(() => [
   },
   ...alertsStore.unconfirmedAlerts.map(alert => ({
     id: `alert-${alert.id}`, latitude: alert.latitude, longitude: alert.longitude, danger: true,
-    title: `${alert.code} - SOS`, description: `${alert.type} · ${alert.time}`, link: `/alerts/logs/${alert.id}`
+    title: `${alert.code} - SOS`, description: `${alert.type} · ${alert.time}`
   }))
 ]);
 
+// Initializes shift and alert data while starting the dashboard clock.
 onMounted(() => {
   if (!operationsStore.shiftsLoaded) operationsStore.fetchShifts();
+  // al recargar la página se vuelven a pedir al backend
   if (!alertsStore.alertsLoaded) alertsStore.fetchAlerts();
   clock = setInterval(() => now.value = new Date(), 1000);
 });
 
+// Stops the dashboard clock when the service map component is unmounted.
 onUnmounted(() => clearInterval(clock));
 </script>
 

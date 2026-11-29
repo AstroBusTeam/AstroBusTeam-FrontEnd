@@ -13,7 +13,9 @@ const { t, locale } = useI18n();
 const primevue = usePrimeVue();
 const route = useRoute();
 const router = useRouter();
+// Holds the signed-in driver and vehicle shown in the sidebar and the toolbar.
 const iamStore = useIamStore();
+// Needed to stop the live tracking when the driver signs out.
 const operationsStore = useOperationsStore();
 
 // los mensajes por defecto de PrimeVue (tablas vacías, selects) cambian con el idioma
@@ -35,6 +37,7 @@ const operationItems = [
   { label: 'menu.map',       icon: 'pi pi-map',      to: '/operations/map' }
 ];
 
+// Administration menu entries; each one points to a view of the fleet, alerts or operations modules.
 const administrationItems = [
   { label: 'menu.control-center', to: '/administration/control-center' },
   { label: 'menu.drivers',        to: '/administration/drivers' },
@@ -63,22 +66,29 @@ const signOut = () => {
     <aside class="sb-sidebar">
       <div class="px-3 pt-3 pb-4">
         <div class="text-xl font-bold sb-accent">SecurityBus</div>
-        <div class="text-xs sb-muted">{{ iamStore.currentDriver?.employeeCode }}</div>
+        <div class="text-xs sb-muted">{{ iamStore.username }}</div>
       </div>
 
       <nav class="flex-1">
-        <router-link v-for="item in operationItems" :key="item.to" :to="item.to" class="sb-nav-link">
-          <i :class="item.icon"/> {{ t(item.label) }}
-        </router-link>
+        <!-- el panel de operación es solo para el conductor -->
+        <template v-if="iamStore.isDriver">
+          <router-link v-for="item in operationItems" :key="item.to" :to="item.to" class="sb-nav-link">
+            <i :class="item.icon"/> {{ t(item.label) }}
+          </router-link>
+        </template>
 
-        <div class="sb-nav-link sb-nav-group" :class="{ 'sb-nav-group-active': route.path.startsWith('/administration') }">
-          <i class="pi pi-shield"/> {{ t('menu.administration') }}
-        </div>
-        <router-link v-for="item in administrationItems" :key="item.to" :to="item.to" class="sb-nav-link sb-nav-sublink">
-          {{ t(item.label) }}
-        </router-link>
+        <!-- la administración es solo para la empresa (administrador u operador) -->
+        <template v-if="iamStore.isStaff">
+          <div class="sb-nav-link sb-nav-group" :class="{ 'sb-nav-group-active': route.path.startsWith('/administration') }">
+            <i class="pi pi-shield"/> {{ t('menu.administration') }}
+          </div>
+          <router-link v-for="item in administrationItems" :key="item.to" :to="item.to" class="sb-nav-link sb-nav-sublink">
+            {{ t(item.label) }}
+          </router-link>
+        </template>
 
-        <router-link to="/alerts/logs" class="sb-nav-link">
+        <!-- el registro de alertas y su confirmación son de la central -->
+        <router-link v-if="iamStore.isStaff" to="/alerts/logs" class="sb-nav-link">
           <i class="pi pi-exclamation-triangle"/> {{ t('menu.alert-logs') }}
         </router-link>
       </nav>
@@ -94,14 +104,15 @@ const signOut = () => {
         <template #start>
           <span class="sb-accent font-semibold text-sm mr-3">{{ t('toolbar.monitor') }}</span>
           <span class="sb-muted">|</span>
-          <span class="ml-3 text-sm uppercase">{{ t('toolbar.unit') }}: {{ iamStore.currentVehicle?.code }}</span>
+          <span v-if="iamStore.isDriver" class="ml-3 text-sm uppercase">{{ t('toolbar.unit') }}: {{ iamStore.currentVehicle?.code }}</span>
         </template>
         <template #end>
           <div class="flex align-items-center gap-4">
             <language-switcher/>
-            <span class="text-sm"><i class="pi pi-user mr-1"/>{{ iamStore.currentDriver?.fullName }}</span>
-            <span class="sb-badge">{{ t('toolbar.status') }}</span>
-            <panic-button/>
+            <span class="text-sm"><i class="pi pi-user mr-1"/>{{ iamStore.currentDriver?.fullName ?? iamStore.username }}</span>
+            <span class="sb-badge">{{ iamStore.isStaff ? t('iam.staff.role-' + iamStore.role) : t('toolbar.status') }}</span>
+            <!-- el botón de pánico es solo para el conductor -->
+            <panic-button v-if="iamStore.isDriver"/>
           </div>
         </template>
       </pv-toolbar>

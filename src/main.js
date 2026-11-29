@@ -29,15 +29,25 @@ import {
 } from "primevue";
 // rutas de la app
 import router from "./router.js";
+// cuando el token vence se cierra la sesión y se vuelve al acceso
+import {setUnauthorizedHandler} from "./shared/infrastructure/auth-token.js";
+import useIamStore from "./iam/application/iam.store.js";
 
 // la licencia de PrimeVue está en el archivo .env
 const primeUiLicenseKey = import.meta.env.VITE_PRIME_UI_LICENSE_KEY;
+
+setUnauthorizedHandler(() => {
+    useIamStore().signOut();
+    router.push({ name: 'iam-identity-verification' });
+});
 
 // creamos la app y le agregamos idiomas, PrimeVue y el router
 createApp(App)
     .use(i18n)
     .use(PrimeVue, {theme: { preset: SafeBusTheme, options: { darkModeSelector: '.app-dark' }}, ripple: true, license: primeUiLicenseKey})
+    // Provides the service behind the confirmation dialogs (pv-confirm-dialog).
     .use(ConfirmationService)
+    // Provides the service behind the toast notifications (pv-toast).
     .use(ToastService)
     // registramos los componentes de PrimeVue con el prefijo pv-
     .component('pv-avatar',         Avatar)
@@ -56,5 +66,7 @@ createApp(App)
     .component('pv-toggle-switch',  ToggleSwitch)
     .component('pv-toolbar',        Toolbar)
     .directive('tooltip',           Tooltip)
+    // Installs the router: routes and navigation guard are defined in router.js.
     .use(router)
+    // Mounts the application in the #app element of index.html.
     .mount('#app')

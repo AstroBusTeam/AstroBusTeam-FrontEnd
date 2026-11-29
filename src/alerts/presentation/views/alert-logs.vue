@@ -5,6 +5,7 @@ import {useRouter} from "vue-router";
 import {useConfirm} from "primevue";
 import useAlertsStore from "../../application/alerts.store.js";
 import useFleetStore from "../../../fleet/application/fleet.store.js";
+import useIamStore from "../../../iam/application/iam.store.js";
 import {MAX_ATTEMPTS} from "../../domain/model/alert.entity.js";
 
 const { t } = useI18n();
@@ -12,6 +13,7 @@ const router = useRouter();
 const confirm = useConfirm();
 const alertsStore = useAlertsStore();
 const fleetStore = useFleetStore();
+const iamStore = useIamStore();
 
 // texto y color de cada estado
 const statusInfo = {
@@ -21,18 +23,21 @@ const statusInfo = {
   confirmed: { label: 'CONFIRMADO',     severity: 'success' }
 };
 
+// las alertas se recargan siempre para ver las nuevas
 onMounted(() => {
   alertsStore.fetchAlerts();
   if (!fleetStore.vehiclesLoaded) fleetStore.fetchVehicles();
 });
 
+// código del bus para la tabla
 const vehicleCode = (vehicleId) => fleetStore.getVehicleById(vehicleId)?.code ?? '—';
 
-// reenvía todas las que se puedan
+// reenvía todas las que se puedan (el store ignora las críticas)
 const resendAll = () => {
   alertsStore.unconfirmedAlerts.forEach(alert => alertsStore.resendAlert(alert));
 };
 
+// pregunta antes de eliminar
 const confirmDelete = (alert) => {
   confirm.require({
     header: 'Confirmar eliminación',
@@ -54,7 +59,7 @@ const rowClass = (alert) => alert.isCritical ? 'critical-row' : '';
       <h1 class="sb-title">{{ t('alerts.title') }}</h1>
       <p class="sb-subtitle">{{ t('alerts.subtitle') }}</p>
     </div>
-    <pv-button :label="t('alerts.resend-all')" icon="pi pi-refresh" @click="resendAll"/>
+    <pv-button v-if="iamStore.isStaff" :label="t('alerts.resend-all')" icon="pi pi-refresh" @click="resendAll"/>
   </div>
 
   <!-- contadores -->
@@ -98,6 +103,7 @@ const rowClass = (alert) => alert.isCritical ? 'critical-row' : '';
     <pv-column field="receiver" :header="t('alerts.col-receiver')"/>
     <pv-column :header="t('alerts.col-attempts')">
       <template #body="{ data }">
+        <!-- en rojo cuando llegó al máximo -->
         <pv-tag :value="`${data.attempts}/${MAX_ATTEMPTS}`" :severity="data.attempts >= MAX_ATTEMPTS ? 'danger' : 'warn'"/>
       </template>
     </pv-column>
@@ -109,13 +115,13 @@ const rowClass = (alert) => alert.isCritical ? 'critical-row' : '';
     <pv-column :header="t('common.actions')">
       <template #body="{ data }">
         <div class="flex gap-1">
-          <pv-button v-tooltip.top="'Reenviar'" icon="pi pi-refresh" text rounded
+          <pv-button v-if="iamStore.isStaff" v-tooltip.top="'Reenviar'" icon="pi pi-refresh" text rounded
                      :disabled="data.isConfirmed || data.isCritical" @click="alertsStore.resendAlert(data)"/>
-          <pv-button v-tooltip.top="'Confirmar'" icon="pi pi-check" text rounded severity="success"
+          <pv-button v-if="iamStore.isStaff" v-tooltip.top="'Confirmar'" icon="pi pi-check" text rounded severity="success"
                      :disabled="data.isConfirmed" @click="alertsStore.confirmAlert(data)"/>
           <pv-button v-tooltip.top="'Ver detalle'" icon="pi pi-eye" text rounded severity="secondary"
                      @click="router.push({ name: 'alerts-detail', params: { id: data.id } })"/>
-          <pv-button v-tooltip.top="'Eliminar'" icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)"/>
+          <pv-button v-if="iamStore.isStaff" v-tooltip.top="'Eliminar'" icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)"/>
         </div>
       </template>
     </pv-column>

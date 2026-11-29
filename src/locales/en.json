@@ -24,6 +24,22 @@
     "credits": "Made by AstroBus Team"
   },
   "iam": {
+    "staff": {
+      "badge": "Company access",
+      "hero-title": "Fleet administration",
+      "hero-subtitle": "Sign in with your company account to manage drivers, vehicles and alerts.",
+      "title": "Company sign in",
+      "subtitle": "Enter your username and password.",
+      "username": "Username",
+      "username-placeholder": "Your username",
+      "password": "Password",
+      "password-placeholder": "Your password",
+      "submit": "Sign in",
+      "link": "Company access (administrator or operator)",
+      "driver-link": "Driver access",
+      "role-admin": "Administrator",
+      "role-operator": "Operator"
+    },
     "title": "Identity verification",
     "subtitle": "Enter your employee code to start the shift.",
     "hero-title": "Real-time operational surveillance.",
@@ -41,6 +57,12 @@
     "start-shift": "START SHIFT",
     "continue": "Continue",
     "errors": {
+      "credentials-title": "Invalid credentials",
+      "credentials-detail": "The username or the password is incorrect.",
+      "inactive-title": "User not allowed",
+      "inactive-detail": "Your user is inactive. Contact the administrator.",
+      "not-staff-title": "Driver account",
+      "not-staff-detail": "Drivers sign in with their employee code on the driver access.",
       "invalid-code-title": "Invalid code",
       "invalid-code-detail": "The code does not match current records.",
       "unauthorized-title": "Unauthorized driver",

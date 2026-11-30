@@ -12,11 +12,15 @@ const operationsStore = useOperationsStore();
 const alertsStore = useAlertsStore();
 const iamStore = useIamStore();
 
+// hora actual, sirve para mostrar el tiempo del turno
 const now = ref(new Date());
 let clock = null;
 
+// bus del conductor que inició sesión
 const vehicle = computed(() => iamStore.currentVehicle);
+// turno activo, o el último que terminó
 const shift = computed(() => operationsStore.getCurrentShift(iamStore.currentDriver.id));
+// datos de velocidad del turno, en 0 si todavía no hay turno
 const currentSpeed = computed(() => Math.round(shift.value?.speedKmh ?? 0));
 const maxSpeed = computed(() => Math.round(shift.value?.maxSpeedKmh ?? 0));
 const overspeedEvents = computed(() => shift.value?.overspeedEvents ?? 0);
@@ -28,6 +32,7 @@ const markers = computed(() => [
     label: vehicle.value.code, title: `Unidad ${vehicle.value.code}`,
     description: `Placa ${vehicle.value.plate} · ${currentSpeed.value} km/h · Tu unidad`
   },
+  // las alertas se marcan en rojo
   ...alertsStore.unconfirmedAlerts.map(alert => ({
     id: `alert-${alert.id}`, latitude: alert.latitude, longitude: alert.longitude, danger: true,
     title: `${alert.code} - SOS`, description: `${alert.type} · ${alert.time}`
@@ -53,12 +58,15 @@ onUnmounted(() => clearInterval(clock));
   </div>
 
   <div class="grid">
+    <!-- mapa centrado en el bus -->
     <div class="col-12 lg:col-9">
       <fleet-map :center="vehicle" :markers="markers" :zoom="15" height="620px"/>
     </div>
+    <!-- datos del turno al costado del mapa -->
     <div class="col-12 lg:col-3 flex flex-column gap-4">
       <div>
         <div class="sb-label">{{ t('speed.current') }}</div>
+        <!-- en rojo si pasa el límite -->
         <div class="sb-value" :class="{ 'sb-danger': shift?.speedStatus === 'overspeed' }">{{ currentSpeed }} KM/H</div>
         <div class="text-xs sb-muted">{{ t('speed.limit') }}: {{ SPEED_LIMIT_KMH }} km/h</div>
       </div>

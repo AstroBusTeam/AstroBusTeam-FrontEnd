@@ -15,8 +15,10 @@ const toast = useToast();
 const operationsStore = useOperationsStore();
 const iamStore = useIamStore();
 
+// hora actual, sirve para mostrar el tiempo del turno
 const now = ref(new Date());
 let clock = null;
+// diálogo que aparece al terminar el servicio
 const finishedDialogVisible = ref(false);
 // puntos del protocolo de cierre
 const checklist = ref([
@@ -25,6 +27,7 @@ const checklist = ref([
   { labelKey: 'dashboard.checklist.passengers', done: false }
 ]);
 
+// bus del conductor que inició sesión
 const vehicle = computed(() => iamStore.currentVehicle);
 // turno que se muestra en el dashboard
 const shift = computed(() => operationsStore.getCurrentShift(iamStore.currentDriver.id));
@@ -35,9 +38,12 @@ const isProtocolComplete = computed(() => checklist.value.every(item => item.don
 const currentSpeed = computed(() => Math.round(shift.value?.speedKmh ?? 0));
 const maxSpeed = computed(() => Math.round(shift.value?.maxSpeedKmh ?? 0));
 const overspeedEvents = computed(() => shift.value?.overspeedEvents ?? 0);
+// 'normal', 'warning' u 'overspeed'
 const speedState = computed(() => shift.value?.speedStatus ?? 'normal');
+// texto y color de la etiqueta según el estado de la velocidad
 const speedLabels = { normal: 'speed.normal', warning: 'speed.warning', overspeed: 'speed.overspeed-status' };
 const speedSeverities = { normal: 'success', warning: 'warn', overspeed: 'danger' };
+// el panel cambia de color en advertencia o exceso
 const speedPanelClass = computed(() => ({
   'speed-panel-warning': speedState.value === 'warning',
   'speed-panel-overspeed': speedState.value === 'overspeed'
@@ -79,6 +85,7 @@ const confirmFinish = () => {
     rejectLabel: t('common.cancel'),
     accept: () => {
       operationsStore.finishShift(shift.value).then(() => {
+        // se limpia el checklist para el próximo servicio
         checklist.value.forEach(item => item.done = false);
         finishedDialogVisible.value = true;
       });
@@ -91,6 +98,7 @@ const startNewService = () => {
   operationsStore.startShift({
     driverId: iamStore.currentDriver.id,
     vehicleId: vehicle.value.id,
+    // si no hay turno anterior se usa una ruta por defecto
     routeCode: shift.value?.routeCode ?? 'R-01',
     routeName: shift.value?.routeName ?? 'Ruta asignada'
   });
@@ -137,11 +145,13 @@ const signOut = () => {
               <div class="font-semibold">{{ shift.routeName }}</div>
               <div class="text-xs sb-muted">{{ t('dashboard.unit-plate', { unit: vehicle.code, plate: vehicle.plate }) }}</div>
             </div>
+            <!-- con el servicio activo se ve el mapa, si terminó se puede empezar otro -->
             <pv-button v-if="shift.isActive" :label="t('dashboard.view-map')" icon="pi pi-map" @click="router.push('/operations/map')"/>
             <pv-button v-else :label="t('dashboard.start-new-service')" icon="pi pi-play" @click="startNewService"/>
           </div>
         </template>
 
+        <!-- el conductor todavía no tiene ningún turno -->
         <template v-else>
           <h2 class="sb-section-title">{{ t('dashboard.no-service-title') }}</h2>
           <p class="sb-subtitle mb-3">{{ t('dashboard.no-service-subtitle') }}</p>
@@ -153,6 +163,7 @@ const signOut = () => {
       <section class="sb-panel">
         <h2 class="sb-section-title">{{ t('dashboard.protocol-title') }}</h2>
         <div class="flex flex-column gap-2">
+          <!-- solo se puede marcar con el servicio activo -->
           <label v-for="(item, index) in checklist" :key="index" class="check-row">
             <pv-checkbox v-model="item.done" binary :disabled="!shift?.isActive"/>
             <span>{{ t(item.labelKey) }}</span>
@@ -174,6 +185,7 @@ const signOut = () => {
         </div>
       </section>
 
+      <!-- velocidad actual, el panel cambia de color según el estado -->
       <section class="sb-panel speed-panel" :class="speedPanelClass">
         <h2 class="sb-section-title">{{ t('speed.current') }}</h2>
         <div class="speed-value">{{ currentSpeed }}<span class="speed-unit"> KM/H</span></div>
@@ -189,6 +201,7 @@ const signOut = () => {
         </div>
       </section>
 
+      <!-- estado del sistema, son textos fijos -->
       <section class="sb-panel">
         <h2 class="sb-section-title">{{ t('dashboard.system-title') }}</h2>
         <div class="flex justify-content-between text-sm mb-2"><span class="sb-muted">{{ t('dashboard.gps') }}</span><span class="sb-accent">{{ t('dashboard.gps-stable') }}</span></div>
@@ -208,6 +221,7 @@ const signOut = () => {
       <h2 class="text-xl uppercase mt-3 mb-2">{{ t('dashboard.finished-title') }}</h2>
       <p class="sb-subtitle mb-4">{{ t('dashboard.finished-subtitle') }}</p>
       <div class="flex gap-2">
+        <!-- ver reporte cierra el diálogo y deja el resumen del turno en pantalla -->
         <pv-button :label="t('dashboard.view-report')" severity="secondary" class="flex-1" @click="finishedDialogVisible = false"/>
         <pv-button :label="t('dashboard.exit')" class="flex-1" @click="signOut"/>
       </div>

@@ -1,3 +1,4 @@
+// por encima de 60 km/h se considera exceso de velocidad y por encima de 48 km/h, advertencia
 export const SPEED_LIMIT_KMH = 60;
 
 export const SPEED_WARNING_KMH = 48;

@@ -48,8 +48,11 @@ const cards = computed(() => [
 
 // barras del gráfico (hechas con css)
 const passengerBars = computed(() => {
+  // los últimos 8 turnos, del más antiguo al más nuevo
   const list = [...operationsStore.shifts].sort((a, b) => a.startTime.localeCompare(b.startTime)).slice(-8);
+  // mínimo 1 para no dividir entre 0
   const max = Math.max(1, ...list.map(shift => shift.passengers));
+  // la altura es el porcentaje respecto al turno con más pasajeros, la etiqueta es mm-dd
   return list.map(shift => ({ label: shift.date.slice(5), value: shift.passengers, height: shift.passengers / max * 100 }));
 });
 
@@ -59,8 +62,10 @@ const alertBars = computed(() => {
     { key: 'pending', label: t('impact.bars.pending') }, { key: 'timeout', label: t('impact.bars.timeout') },
     { key: 'critical', label: t('impact.bars.critical') }, { key: 'confirmed', label: t('impact.bars.confirmed') }
   ];
+  // cuántas alertas hay en cada estado
   const counts = statuses.map(status => alertsStore.alerts.filter(a => a.status === status.key).length);
   const max = Math.max(1, ...counts);
+  // las críticas se pintan en rojo
   return statuses.map((status, index) => ({ label: status.label, value: counts[index], height: counts[index] / max * 100,
     danger: status.key === 'critical' }));
 });
@@ -71,9 +76,11 @@ const speedBars = computed(() => {
       .filter(shift => shift.hasSpeedData)
       .sort((a, b) => a.startTime.localeCompare(b.startTime))
       .slice(-8);
+  // la escala llega por lo menos al límite, así se nota quién lo pasó
   const max = Math.max(SPEED_LIMIT_KMH, ...list.map(shift => shift.maxSpeedKmh));
   return list.map(shift => ({
     label: shift.date.slice(5), value: shift.maxSpeedKmh, height: shift.maxSpeedKmh / max * 100,
+    // en rojo si el turno pasó el límite
     danger: shift.maxSpeedKmh > SPEED_LIMIT_KMH
   }));
 });
@@ -86,6 +93,7 @@ const speedBars = computed(() => {
     <p class="sb-subtitle">{{ t('impact.subtitle') }}</p>
   </div>
 
+  <!-- tarjetas de métricas, dos por fila -->
   <div class="grid mb-3">
     <div v-for="card in cards" :key="card.label" class="col-12 md:col-6">
       <div class="sb-panel impact-card">
@@ -116,6 +124,7 @@ const speedBars = computed(() => {
     <div class="col-12 lg:col-5">
       <div class="sb-panel">
         <h2 class="sb-section-title">{{ t('impact.alerts-chart-title') }}</h2>
+        <!-- alertas por estado -->
         <div class="chart">
           <div v-for="bar in alertBars" :key="bar.label" class="chart-column">
             <span class="text-xs">{{ bar.value }}</span>
@@ -130,6 +139,7 @@ const speedBars = computed(() => {
     <div class="col-12">
       <div class="sb-panel">
         <h2 class="sb-section-title">{{ t('speed.chart-title') }}</h2>
+        <!-- velocidad máxima por turno -->
         <div class="chart">
           <div v-for="bar in speedBars" :key="bar.label" class="chart-column">
             <span class="text-xs">{{ bar.value }}</span>
@@ -139,6 +149,7 @@ const speedBars = computed(() => {
             <span class="text-xs sb-muted">{{ bar.label }}</span>
           </div>
         </div>
+        <!-- mensaje si ningún turno tiene datos de velocidad -->
         <p v-if="!speedBars.length" class="sb-muted text-sm m-0">{{ t('impact.no-speed-data') }}</p>
       </div>
     </div>
@@ -180,6 +191,7 @@ const speedBars = computed(() => {
   width: 100%;
 }
 
+/* min-height para que se vea la barra aunque el valor sea 0 */
 .chart-bar {
   width: 100%;
   min-height: 2px;

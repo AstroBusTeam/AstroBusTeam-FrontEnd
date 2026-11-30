@@ -7,23 +7,24 @@ export class Shift {
                     status = 'active', speedKmh = 0, maxSpeedKmh = 0, averageSpeedKmh = 0, speedSamples = 0,
                     overspeedEvents = 0 }) {
         this.id = id;
-        this.driverId = driverId;
-        this.vehicleId = vehicleId;
-        this.routeCode = routeCode;
+        this.driverId = driverId; // conductor que hace el servicio
+        this.vehicleId = vehicleId; // bus que usa en el turno
+        this.routeCode = routeCode; // código de la ruta, ej. 'R-01'
         this.routeName = routeName;
-        this.date = date;
-        this.startTime = startTime;
-        this.endTime = endTime;
-        this.distanceKm = distanceKm;
-        this.passengers = passengers;
-        this.revenue = revenue;
-        this.incidents = incidents;
-        this.status = status;
-        this.speedKmh = speedKmh;
+        this.date = date; // yyyy-mm-dd
+        this.startTime = startTime; // yyyy-mm-ddThh:mm:ss
+        this.endTime = endTime; // null mientras el turno siga activo
+        this.distanceKm = distanceKm; // kilómetros recorridos
+        this.passengers = passengers; // pasajeros que subieron
+        this.revenue = revenue; // lo recaudado en pasajes
+        this.incidents = incidents; // incidentes durante el turno
+        this.status = status; // 'active' o 'finished'
+        // datos de velocidad en km/h
+        this.speedKmh = speedKmh; // velocidad actual
         this.maxSpeedKmh = maxSpeedKmh;
         this.averageSpeedKmh = averageSpeedKmh;
-        this.speedSamples = speedSamples;
-        this.overspeedEvents = overspeedEvents;
+        this.speedSamples = speedSamples; // mediciones usadas para el promedio
+        this.overspeedEvents = overspeedEvents; // veces que pasó el límite
     }
 
     // true si el servicio sigue en curso

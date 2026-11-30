@@ -81,6 +81,11 @@ function upsert(list, item) {
 }
 
 // busca la ruta por código o nombre; si no existe la crea en el backend
+// OJO: si no encuentra la ruta, crea una nueva en el backend sin avisar al usuario.
+// Un error de tipeo ("Ruta Nrte") termina como una ruta nueva con código RT-xxxxxx,
+// origen y destino "Por definir" y 0 km, que luego hay que corregir o borrar a mano.
+// La búsqueda parcial también puede equivocarse: si el texto contiene el código de
+// otra ruta (por ejemplo "R-1" dentro de "R-10") se elige la primera que coincida.
 async function resolveRouteId(text) {
     await loadCatalog();
     const wanted = norm(text);
@@ -90,6 +95,7 @@ async function resolveRouteId(text) {
         ?? catalog.routes.find((r) => wanted !== "" && (norm(r.name).includes(wanted) || wanted.includes(norm(r.code))));
     if (found) return found.id;
     // ruta nueva con un código generado y datos por completar
+    // (el código usa los últimos 6 dígitos de la hora actual, no es un correlativo)
     const {data} = await http.post(paths.routes, {
         code: `RT-${Date.now().toString().slice(-6)}`,
         name: (text ?? "Ruta").toString().trim().slice(0, 120) || "Ruta",
@@ -100,6 +106,10 @@ async function resolveRouteId(text) {
 }
 
 // busca el tipo de alerta por nombre; si no existe lo crea
+// OJO: igual que con las rutas, un nombre que no coincide exactamente (mayúsculas y
+// espacios aparte) crea un tipo de alerta nuevo en el backend sin avisar.
+// El nuevo tipo queda con prioridad "medium" y solo se marca como pánico si el nombre
+// contiene "pánico" o "panico", así que un tipo mal escrito puede perder esa marca.
 async function resolveAlertTypeId(name) {
     await loadCatalog();
     const wanted = norm(name);
@@ -123,6 +133,12 @@ async function resolveReceiverId(name) {
     return found.id;
 }
 
+// datos que el backend no guarda o que se calculan aquí.
+// IMPORTANTE: estos Map viven solo en memoria del navegador. Al recargar la página o
+// abrir otra pestaña se pierden: la velocidad en vivo vuelve a 0 hasta el siguiente
+// avance de la simulación, y los incidentes se recalculan al pedir los turnos.
+// Tampoco se comparten entre usuarios: la central no ve la velocidad "en vivo" de este
+// navegador, solo los promedios, máximos y excesos que sí se guardan en el turno.
 const telemetry = new Map();      // shiftId -> {speedKmh, speedSamples}
 const incidentCounts = new Map(); // shiftId -> cantidad de alertas del turno
 const vehicleCoordinates = new Map(); // vehicleId -> {latitude, longitude}
@@ -141,9 +157,15 @@ async function refreshIncidents() {
 }
 
 // envía la velocidad actual del vehículo como una nueva posición
+// LIMITACIÓN: no hay GPS. Las coordenadas se leen una sola vez del vehículo y se
+// reutilizan en cada envío, así que todas las posiciones del turno tienen la misma
+// latitud y longitud: el bus no se mueve en el mapa, solo cambia la velocidad.
+// Para un recorrido real habría que tomar la ubicación del dispositivo
+// (navigator.geolocation) o simular el avance sobre la ruta.
 async function reportPosition(shift) {
     try {
         // las coordenadas del vehículo se piden una vez y se guardan
+        // (si el vehículo cambia de posición en el backend, aquí no se entera hasta recargar)
         let coordinates = vehicleCoordinates.get(shift.vehicleId);
         if (!coordinates) {
             const {data} = await http.get(`${paths.vehicles}/${shift.vehicleId}`);
@@ -321,6 +343,11 @@ const translators = {
                 ?? channelById(recipient.channelIds?.[0]) ?? catalog.channels[0];
             if (!channel) throw new Error("No hay canales de notificación registrados");
             // la entrega se asocia a la alerta más reciente
+            // SIMPLIFICACIÓN: el front no sabe a qué alerta pertenece la entrega (la vista de
+            // notificaciones solo envía destinatario, canal, tipo y prioridad), así que se usa
+            // la alerta con el id más alto. Si hay varias alertas a la vez, la entrega puede
+            // quedar vinculada a la alerta equivocada. Lo correcto sería enviar el alertId.
+            // Además, esto trae todas las alertas en cada entrega (una petición por destinatario).
             const {data: alerts} = await http.get(paths.alerts);
             const alert = alerts.reduce((latest, a) => (!latest || a.id > latest.id ? a : latest), null);
             if (!alert) throw new Error("No hay alertas a las que asociar la entrega");

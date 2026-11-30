@@ -36,6 +36,7 @@ import useIamStore from "./iam/application/iam.store.js";
 // la licencia de PrimeVue está en el archivo .env
 const primeUiLicenseKey = import.meta.env.VITE_PRIME_UI_LICENSE_KEY;
 
+// Centralizes unauthorized response handling to keep authentication state and navigation synchronized.
 setUnauthorizedHandler(() => {
     useIamStore().signOut();
     router.push({ name: 'iam-identity-verification' });
@@ -44,6 +45,7 @@ setUnauthorizedHandler(() => {
 // creamos la app y le agregamos idiomas, PrimeVue y el router
 createApp(App)
     .use(i18n)
+    // Dark mode is controlled explicitly through the app-dark CSS class instead of system preferences.
     .use(PrimeVue, {theme: { preset: SafeBusTheme, options: { darkModeSelector: '.app-dark' }}, ripple: true, license: primeUiLicenseKey})
     // Provides the service behind the confirmation dialogs (pv-confirm-dialog).
     .use(ConfirmationService)
@@ -65,6 +67,7 @@ createApp(App)
     .component('pv-toast',          Toast)
     .component('pv-toggle-switch',  ToggleSwitch)
     .component('pv-toolbar',        Toolbar)
+    // Registers tooltips globally so components can use v-tooltip without local registration.
     .directive('tooltip',           Tooltip)
     // Installs the router: routes and navigation guard are defined in router.js.
     .use(router)

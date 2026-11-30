@@ -7,7 +7,12 @@ import {MAX_ATTEMPTS} from "../domain/model/alert.entity.js";
 
 const alertsApi = new AlertsApi();
 
-// fecha y hora actual como texto
+// fecha y hora actual como texto (yyyy-mm-ddThh:mm:ss, hora local y sin zona horaria)
+// toISOString() devuelve la hora en UTC, por eso primero se resta la diferencia horaria
+// del navegador (getTimezoneOffset da minutos; en Lima es +300, o sea UTC-5).
+// Es el mismo formato que usa LocalClock.Now() en el backend.
+// Nota: esta función está repetida en operations.store.js y backend-adapter.js;
+// si se cambia el formato hay que cambiarlo en los tres archivos.
 function nowAsText() {
     const now = new Date();
     const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
@@ -74,12 +79,25 @@ function createAlertsStore() {
     function sendPanicAlert(vehicle) {
         const alert = {
             // código aleatorio de 4 dígitos
+            // RIESGO: solo hay 9000 códigos posibles (AL-1000 a AL-9999) y el backend exige que
+            // el código sea único. Si sale uno que ya existe, el backend responde 409 (Conflict)
+            // y la alerta de pánico NO se crea; el conductor solo ve un mensaje de error.
+            // Cuantas más alertas haya en la base, más probable es que choque.
+            // Opciones: reintentar con otro código al recibir 409, usar más dígitos (el backend
+            // acepta hasta 20 caracteres) o dejar que el backend lo genere con AlertCode.Generate().
             code: `AL-${Math.floor(1000 + Math.random() * 9000)}`,
             vehicleId: vehicle.id,
+            // type y receiver son nombres, no ids: backend-adapter.js los busca en el catálogo.
+            // Si 'Botón de pánico' no coincide con el nombre de un tipo de alerta del backend,
+            // el adaptador crea un tipo nuevo (ver resolveAlertTypeId).
             type: 'Botón de pánico',
+            // debe coincidir con el nombre de un destinatario del backend; si no existe,
+            // el adaptador usa el primer destinatario activo (ver resolveReceiverId)
             receiver: 'CENTRAL_OPERACIONES',
             attempts: 1,
             status: 'pending',
+            // cuando la crea un conductor, el backend ignora este valor y pone su propia hora
+            // (LocalClock.Now()), que es la que cuenta para la ventana de cancelación
             createdAt: nowAsText(),
             latitude: vehicle.latitude,
             longitude: vehicle.longitude

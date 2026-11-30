@@ -15,9 +15,12 @@ const fleetStore = useFleetStore();
 const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
 // el conductor puede venir en la url (?driverId=4)
+// si no viene, se muestra el conductor 4
 const selectedDriverId = ref(route.query.driverId ? parseInt(route.query.driverId) : 4);
+// id del turno que tiene el detalle abierto
 const openShiftId = ref(null);
 
+// conductor elegido y sus turnos, el más nuevo primero
 const driver = computed(() => fleetStore.getDriverById(selectedDriverId.value));
 const shifts = computed(() => operationsStore.getShiftsByDriverId(selectedDriverId.value));
 // evaluación de conducta a partir de turnos, excesos e incidentes
@@ -28,6 +31,7 @@ const assessment = computed(() => assessDriver({
 // suma de incidentes de todos los turnos
 const totalIncidents = computed(() => assessment.value.incidents);
 const safetyScore = computed(() => assessment.value.score);
+// muestra '—' si no hay datos de velocidad
 const averageSpeed = computed(() => assessment.value.averageSpeedKmh ?? '—');
 const maxSpeed = computed(() => assessment.value.maxSpeedKmh);
 const overspeedEvents = computed(() => assessment.value.overspeedEvents);
@@ -48,12 +52,16 @@ const toggleShift = (id) => {
   openShiftId.value = openShiftId.value === id ? null : id;
 };
 
+// código del bus, o '—' si no se encuentra
 const vehicleCode = (vehicleId) => fleetStore.getVehicleById(vehicleId)?.code ?? '—';
 // Extracts the hour and minute from a timestamp, using a fallback for missing values.
 const hour = (dateTime) => dateTime ? dateTime.slice(11, 16) : '--:--';
+// nombre del mes traducido, sacado de yyyy-mm-dd
 const month = (date) => t(`months.${MONTH_KEYS[parseInt(date.slice(5, 7)) - 1]}`);
+// día del mes
 const day = (date) => date.slice(8, 10);
 
+// color y texto de cada estado del turno
 const statusSeverity = { active: 'info', finished: 'success', interrupted: 'danger' };
 const statusLabel = { active: 'shift-status.active', finished: 'shift-status.finished', interrupted: 'shift-status.interrupted' };
 </script>
@@ -64,6 +72,7 @@ const statusLabel = { active: 'shift-status.active', finished: 'shift-status.fin
       <h1 class="sb-title">{{ t('history.title') }}</h1>
       <p class="sb-subtitle">{{ t('history.subtitle') }}</p>
     </div>
+    <!-- selector de conductor -->
     <pv-select v-model="selectedDriverId" :options="fleetStore.drivers" option-value="id" class="w-16rem"
                :option-label="option => option.fullName" :placeholder="t('history.select-driver')"/>
   </div>
@@ -95,6 +104,7 @@ const statusLabel = { active: 'shift-status.active', finished: 'shift-status.fin
     </div>
     <div class="col-12 md:col-6 lg:col-3">
       <div class="sb-panel h-full">
+        <!-- puntaje de 0 a 100 y su nivel -->
         <div class="sb-label">{{ t('history.safety-score') }}</div>
         <div class="text-5xl font-bold sb-accent">{{ safetyScore }}<span class="text-base sb-muted">/100</span></div>
         <pv-tag :value="t(behaviorLabels[assessment.level]).toUpperCase()" :severity="behaviorSeverities[assessment.level]"/>
@@ -119,7 +129,9 @@ const statusLabel = { active: 'shift-status.active', finished: 'shift-status.fin
   <!-- lista de turnos -->
   <div class="flex flex-column gap-2">
     <div v-for="shift in shifts" :key="shift.id" class="sb-panel p-0">
+      <!-- al hacer clic se abre o cierra el detalle -->
       <div class="shift-row" @click="toggleShift(shift.id)">
+        <!-- la fecha sale en rojo si el turno fue interrumpido -->
         <div class="date-box" :class="{ 'sb-danger': shift.status === 'interrupted' }">
           <div class="text-xs">{{ month(shift.date) }}</div>
           <div class="text-2xl font-bold">{{ day(shift.date) }}</div>
@@ -147,6 +159,7 @@ const statusLabel = { active: 'shift-status.active', finished: 'shift-status.fin
       <div v-if="openShiftId === shift.id" class="shift-detail">
         <div class="sb-label mb-2">{{ t('history.operations-log') }}</div>
         <div class="text-sm mb-1"><span class="sb-dot mr-2"/>{{ hour(shift.startTime) }} — {{ t('history.shift-start') }}</div>
+        <!-- solo aparece si hubo incidentes -->
         <div v-if="shift.incidents" class="text-sm mb-1"><span class="sb-dot mr-2" style="background: var(--sb-warning)"/>{{ t('history.incidents-recorded', { count: shift.incidents }) }}</div>
         <div class="text-sm mb-3"><span class="sb-dot mr-2" style="background: var(--sb-muted)"/>{{ hour(shift.endTime) }} — {{ t('history.shift-end') }}</div>
         <div class="flex flex-wrap gap-5 text-sm">

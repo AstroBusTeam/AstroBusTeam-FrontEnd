@@ -42,6 +42,7 @@ function createFleetStore() {
     function fetchDrivers() {
         fleetApi.getDrivers().then(response => {
             drivers.value = DriverAssembler.toEntitiesFromResponse(response);
+            // Marks the driver list as loaded only after a successful API response.
             driversLoaded.value = true;
         }).catch(error => errors.value.push(error));
     }
@@ -61,7 +62,9 @@ function createFleetStore() {
     }
 
     // carga todo de una vez
+    
     function fetchAll() {
+        
         fetchDrivers();
         fetchVehicles();
         fetchAssignments();
@@ -91,7 +94,7 @@ function createFleetStore() {
             drivers.value = [...drivers.value, DriverAssembler.toEntityFromResource(response.data)];
         }).catch(error => errors.value.push(error));
     }
-
+    // Synchronizes the local driver state with the resource returned by the API.
     function updateDriver(driver) {
         fleetApi.updateDriver(driver).then(response => {
             drivers.value = replaceById(drivers.value, DriverAssembler.toEntityFromResource(response.data));
@@ -116,7 +119,7 @@ function createFleetStore() {
             vehicles.value = replaceById(vehicles.value, VehicleAssembler.toEntityFromResource(response.data));
         }).catch(error => errors.value.push(error));
     }
-
+    // Removes the vehicle from the local store only after the API confirms its deletion.
     function deleteVehicle(vehicle) {
         fleetApi.deleteVehicle(vehicle.id).then(() => {
             vehicles.value = removeById(vehicles.value, vehicle.id);
@@ -128,6 +131,7 @@ function createFleetStore() {
         fleetApi.createAssignment(assignment).then(response => {
             assignments.value = [...assignments.value, AssignmentAssembler.toEntityFromResource(response.data)];
             const vehicle = getVehicleById(assignment.vehicleId);
+            // Persists the vehicle status through a separate API request if the vehicle exists locally.
             if (vehicle) updateVehicle({...vehicle, status: 'in-service'});
         }).catch(error => errors.value.push(error));
     }

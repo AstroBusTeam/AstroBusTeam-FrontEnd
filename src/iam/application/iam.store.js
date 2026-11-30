@@ -24,6 +24,7 @@ function readSavedSession() {
             token: saved.token,
             role: saved.role ?? null,
             username: saved.username ?? null,
+            // Reconstructs domain entities from serialized session data to restore their class behavior.
             driver: saved.driver ? new Driver(saved.driver) : null,
             vehicle: saved.vehicle ? new Vehicle(saved.vehicle) : null
         };
@@ -57,6 +58,7 @@ function createIamStore() {
             const identity = response.data;
             // el token se usa ya para pedir los datos completos del conductor y de su bus
             setAuthToken(identity.token);
+            // Retrieves driver and vehicle details concurrently to reduce identity verification latency.
             const [driverResponse, vehicleResponse] = await Promise.all([
                 iamApi.getDriverById(identity.driverId),
                 iamApi.getVehicleById(identity.vehicleId)
@@ -106,6 +108,7 @@ function createIamStore() {
             // los usuarios con rol conductor entran por el acceso del conductor
             if (!STAFF_ROLES.includes(user.role)) return { error: 'not-staff' };
             currentDriver.value = null;
+            // Prevents vehicle data from a previous driver session from remaining in the staff session.
             currentVehicle.value = null;
             token.value = user.token;
             role.value = user.role;
@@ -118,6 +121,7 @@ function createIamStore() {
             return { user };
         } catch (error) {
             const status = error.response?.status;
+            // Distinguishes invalid credentials from inactive accounts using the API response status.
             if (status === 400 || status === 401) return { error: 'invalid-credentials' };
             if (status === 403) return { error: 'inactive' };
             console.error(error);

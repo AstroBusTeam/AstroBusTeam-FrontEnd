@@ -1,5 +1,6 @@
 import {Shift} from "../domain/model/shift.entity.js";
 
+// pasa los datos de turnos de la api a entidades del dominio
 export class ShiftAssembler {
     // convierte un recurso de la api en una entidad
     static toEntityFromResource(resource) {
@@ -8,6 +9,7 @@ export class ShiftAssembler {
 
     // convierte la lista que llega de la api en entidades
     static toEntitiesFromResponse(response) {
+        // si la respuesta no es correcta se devuelve una lista vacía
         if (response.status !== 200) {
             console.error(`${response.status}, ${response.statusText}`);
             return [];

@@ -22,7 +22,9 @@ onMounted(() => {
 
 // un marcador por bus, en rojo si tiene una alerta
 const markers = computed(() => fleetStore.vehicles.map(vehicle => {
+  // alerta sin confirmar del bus, si tiene
   const alert = alertsStore.unconfirmedAlerts.find(a => a.vehicleId === vehicle.id);
+  // el conductor se saca de la asignación del bus
   const assignment = fleetStore.getAssignmentByVehicleId(vehicle.id);
   const driver = assignment ? fleetStore.getDriverById(assignment.driverId) : null;
   return {
@@ -32,6 +34,7 @@ const markers = computed(() => fleetStore.vehicles.map(vehicle => {
     label: vehicle.code,
     danger: !!alert,
     title: alert ? `Unidad ${vehicle.code} - SOS` : `Unidad ${vehicle.code}`,
+    // con alerta: tipo y ruta; sin alerta: conductor y estado del bus
     description: alert
         ? `${alert.type} · ${assignment?.route ?? ''}`
         : `${driver ? driver.fullName : 'Sin conductor'} · ${statusLabel[vehicle.status]}`,
@@ -57,5 +60,6 @@ const vehiclesInService = computed(() => fleetStore.vehicles.filter(v => v.statu
     <span class="sb-danger"><span class="sb-dot mr-2" style="background: var(--sb-danger)"/>{{ alertsStore.unconfirmedAlerts.length }} {{t('control-center.active-alerts-count')}}</span>
   </div>
 
+  <!-- mapa con todos los buses de la flota -->
   <fleet-map :center="LIMA_CENTER" :markers="markers" :zoom="14" height="620px"/>
 </template>

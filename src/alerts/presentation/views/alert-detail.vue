@@ -31,6 +31,7 @@ const steps = computed(() => {
 });
 
 // marcador en la ubicación de la alerta
+// en rojo mientras no esté confirmada
 const markers = computed(() => [{
   id: alert.value.id, latitude: alert.value.latitude, longitude: alert.value.longitude, danger: !alert.value.isConfirmed,
   title: `${alert.value.code} - ${vehicle.value?.code ?? ''}`, description: alert.value.type
@@ -44,6 +45,7 @@ onMounted(() => {
 </script>
 
 <template>
+  <!-- se muestra cuando la alerta ya está cargada -->
   <div v-if="alert">
     <div class="mb-4">
       <h1 class="sb-title">{{ t('alerts.detail-title') }}</h1>
@@ -59,11 +61,13 @@ onMounted(() => {
               <div class="text-lg">{{ alert.type }}</div>
               <div class="text-sm sb-muted">{{ t('alerts.signal-from', { code: vehicle?.code ?? '—' }) }}</div>
             </div>
+            <!-- etiqueta según el estado: confirmada o fallo crítico -->
             <span v-if="alert.isConfirmed" class="sb-badge">{{ t('alerts.protocol-validated') }}</span>
             <pv-tag v-else-if="alert.isCritical" value="FALLO CRÍTICO" severity="danger"/>
           </div>
 
           <div v-for="(step, index) in steps" :key="index" class="step">
+            <!-- ícono: X si falló, check si se completó, círculo si está pendiente -->
             <div class="step-icon" :class="{ 'step-done': step.done, 'step-failed': step.failed }">
               <i :class="step.failed ? 'pi pi-times' : step.done ? 'pi pi-check' : 'pi pi-circle'"/>
             </div>
@@ -76,6 +80,7 @@ onMounted(() => {
 
           <!-- acciones: confirmar, reenviar o volver -->
           <div class="flex gap-2 mt-4">
+            <!-- solo el personal puede confirmar, y no se reenvía una alerta crítica -->
             <pv-button v-if="iamStore.isStaff && !alert.isConfirmed" label="CONFIRMAR ALERTA" icon="pi pi-check" @click="alertsStore.confirmAlert(alert)"/>
             <pv-button v-if="iamStore.isStaff && !alert.isConfirmed && !alert.isCritical" label="REENVIAR" icon="pi pi-refresh" severity="secondary"
                        @click="alertsStore.resendAlert(alert)"/>
@@ -88,6 +93,7 @@ onMounted(() => {
       <div class="col-12 lg:col-5">
         <div class="sb-panel h-full">
           <h2 class="sb-section-title">{{ t('alerts.location-title') }}</h2>
+          <!-- el mapa se centra en donde se envió la alerta -->
           <fleet-map :center="alert" :markers="markers" :zoom="15" height="360px"/>
           <div class="text-xs sb-muted mt-2">GPS: {{ alert.latitude }}, {{ alert.longitude }}</div>
         </div>
@@ -116,6 +122,7 @@ onMounted(() => {
   border: 1px solid var(--sb-border);
 }
 
+/* paso completado con el color de acento, paso fallido en rojo */
 .step-done {
   background: var(--sb-accent);
   border-color: var(--sb-accent);

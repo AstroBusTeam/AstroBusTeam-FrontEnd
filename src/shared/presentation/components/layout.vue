@@ -56,16 +56,20 @@ const signOut = () => {
 </script>
 
 <template>
+  <!-- avisos y diálogos de confirmación que usan todas las vistas -->
   <pv-toast/>
   <pv-confirm-dialog/>
 
+  <!-- páginas públicas (login) a pantalla completa -->
   <router-view v-if="isPublicPage"/>
 
+  <!-- se espera a que el router resuelva la ruta antes de mostrar el menú -->
   <div v-else-if="route.name" class="sb-shell">
     <!-- menú lateral -->
     <aside class="sb-sidebar">
       <div class="px-3 pt-3 pb-4">
         <div class="text-xl font-bold sb-accent">SecurityBus</div>
+        <!-- usuario de la sesión actual -->
         <div class="text-xs sb-muted">{{ iamStore.username }}</div>
       </div>
 
@@ -79,6 +83,7 @@ const signOut = () => {
 
         <!-- la administración es solo para la empresa (administrador u operador) -->
         <template v-if="iamStore.isStaff">
+          <!-- título del grupo, se resalta si estamos en alguna página de administración -->
           <div class="sb-nav-link sb-nav-group" :class="{ 'sb-nav-group-active': route.path.startsWith('/administration') }">
             <i class="pi pi-shield"/> {{ t('menu.administration') }}
           </div>
@@ -104,12 +109,15 @@ const signOut = () => {
         <template #start>
           <span class="sb-accent font-semibold text-sm mr-3">{{ t('toolbar.monitor') }}</span>
           <span class="sb-muted">|</span>
+          <!-- el conductor ve el código de su bus -->
           <span v-if="iamStore.isDriver" class="ml-3 text-sm uppercase">{{ t('toolbar.unit') }}: {{ iamStore.currentVehicle?.code }}</span>
         </template>
         <template #end>
           <div class="flex align-items-center gap-4">
             <language-switcher/>
+            <!-- nombre del conductor, o el usuario si es personal de la empresa -->
             <span class="text-sm"><i class="pi pi-user mr-1"/>{{ iamStore.currentDriver?.fullName ?? iamStore.username }}</span>
+            <!-- el personal ve su rol, el conductor ve "Sistema activo" -->
             <span class="sb-badge">{{ iamStore.isStaff ? t('iam.staff.role-' + iamStore.role) : t('toolbar.status') }}</span>
             <!-- el botón de pánico es solo para el conductor -->
             <panic-button v-if="iamStore.isDriver"/>
@@ -133,6 +141,7 @@ const signOut = () => {
   min-height: 100vh;
 }
 
+/* el menú queda fijo al hacer scroll */
 .sb-sidebar {
   position: sticky;
   top: 0;
@@ -168,6 +177,7 @@ const signOut = () => {
   color: var(--sb-text);
 }
 
+/* router-link-active lo pone vue-router en el link de la página actual */
 .sb-nav-link.router-link-active {
   color: var(--sb-accent);
   background: var(--sb-panel);
@@ -192,6 +202,7 @@ const signOut = () => {
   padding: 1rem;
 }
 
+/* min-width: 0 evita que el contenido ancho haga crecer la columna y desborde la pantalla */
 .sb-content {
   display: flex;
   flex-direction: column;

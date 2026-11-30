@@ -12,7 +12,9 @@ const iamStore = useIamStore();
 // estado del formulario
 const username = ref('');
 const password = ref('');
+// muestra el botón cargando mientras se espera al backend
 const signingIn = ref(false);
+// código del error, null si no hay error
 const errorCode = ref(null);
 
 // mensajes de error que se muestran (claves de traducción)
@@ -26,13 +28,16 @@ const errorMessages = {
 // inicia sesión con usuario y contraseña y pasa a la administración
 const signIn = async () => {
   signingIn.value = true;
+  // se borra el error del intento anterior
   errorCode.value = null;
   const result = await iamStore.signInStaff(username.value, password.value);
   signingIn.value = false;
+  // el store devuelve { error } o { user }
   if (result.error) {
     errorCode.value = result.error;
     return;
   }
+  // el personal empieza en la central de control
   router.push({ name: 'fleet-control-center' });
 };
 </script>
@@ -60,6 +65,7 @@ const signIn = async () => {
         <p class="sb-subtitle mb-4">{{ t('iam.staff.subtitle') }}</p>
 
         <!-- usuario y contraseña -->
+        <!-- .prevent evita que el formulario recargue la página -->
         <form class="flex flex-column gap-2" @submit.prevent="signIn">
           <label class="sb-label" for="staff-username">{{ t('iam.staff.username') }}</label>
           <pv-input-text id="staff-username" v-model="username" autocomplete="username"
@@ -67,10 +73,12 @@ const signIn = async () => {
           <label class="sb-label mt-2" for="staff-password">{{ t('iam.staff.password') }}</label>
           <pv-input-text id="staff-password" v-model="password" type="password" autocomplete="current-password"
                          :placeholder="t('iam.staff.password-placeholder')" required/>
+          <!-- :loading desactiva el botón mientras se inicia sesión -->
           <pv-button type="submit" class="mt-2" :label="t('iam.staff.submit')" icon="pi pi-sign-in" :loading="signingIn"/>
         </form>
 
         <!-- error del inicio de sesión -->
+        <!-- el título y el detalle salen de errorMessages según el código -->
         <div v-if="errorCode" class="access-error mt-3">
           <i class="pi pi-times-circle mr-2"/>
           <strong>{{ t(errorMessages[errorCode].title) }}</strong>
@@ -94,6 +102,7 @@ const signIn = async () => {
   background: var(--sb-bg);
 }
 
+/* dos columnas iguales: imagen y formulario */
 .access-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -121,6 +130,7 @@ const signIn = async () => {
   line-height: 1.1;
 }
 
+/* caja roja del mensaje de error */
 .access-error {
   padding: 0.75rem;
   color: #ff8a80;

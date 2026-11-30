@@ -6,6 +6,11 @@ import useAlertsStore from "../../application/alerts.store.js";
 import useIamStore from "../../../iam/application/iam.store.js";
 
 // segundos que hay para cancelar la alerta
+// Debe coincidir con Alert.CancelWindowSeconds del backend (5 s). El backend además
+// acepta 2 s de tolerancia (Alert.CancelToleranceSeconds) por el retraso de red.
+// Si se cambia aquí, hay que cambiarlo también en el backend: si el front da más
+// tiempo que el backend, el conductor verá el botón "Cancelar" activo pero el backend
+// responderá 403 y la alerta NO se cancelará.
 const CANCEL_SECONDS = 5;
 
 const { t } = useI18n();
@@ -34,6 +39,11 @@ const sendAlert = () => {
 };
 
 // cuenta regresiva para cancelar
+// La cuenta empieza cuando llega la respuesta del backend, no cuando se pulsa el botón.
+// El backend cuenta desde CreatedAt (hora del servidor al crear la alerta), así que el
+// front siempre va un poco atrasado: la tolerancia de 2 s del backend cubre esa diferencia
+// mientras la red responda rápido. Con una red lenta, cancelar en el último segundo
+// puede fallar aunque el contador todavía muestre tiempo.
 const startCountdown = () => {
   secondsLeft.value = CANCEL_SECONDS;
   timer = setInterval(() => {
@@ -49,6 +59,13 @@ const stopCountdown = () => {
 };
 
 // cancelar = eliminar la alerta
+// El backend solo deja borrar la alerta al conductor que la emitió, si sigue pendiente
+// y dentro de la ventana de 5 s + 2 s (Alert.CanBeCancelledByDriver).
+// PROBLEMA CONOCIDO: el toast de "alerta cancelada" se muestra sin esperar la respuesta.
+// deleteAlert() atrapa el error y solo lo guarda en alertsStore.errors, así que si el
+// backend rechaza la cancelación (403 fuera de tiempo, error de red) el conductor cree
+// que la canceló pero la alerta SIGUE ACTIVA en la central. Lo correcto sería esperar
+// el resultado de deleteAlert y mostrar el toast de éxito o de error según corresponda.
 const cancelAlert = () => {
   alertsStore.deleteAlert(sentAlert.value);
   toast.add({ severity: 'info', summary: t('panic.cancelled-title'), detail: t('panic.cancelled-detail', { code: sentAlert.value.code }), life: 3000 });
@@ -56,6 +73,7 @@ const cancelAlert = () => {
 };
 
 // cierra la pantalla, la alerta sigue activa
+// (cerrar no cancela: la alerta ya se envió a la central y queda pendiente)
 const close = () => {
   stopCountdown();
   visible.value = false;

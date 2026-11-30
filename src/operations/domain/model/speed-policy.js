@@ -22,6 +22,8 @@ export function assessDriver({ rating = 0, shifts = [] } = {}) {
         : null;
 
     const hasData = shifts.length > 0 || rating > 0;
+    // puntaje de 0 a 100: parte de la calificación (x20, o 80 si no hay) y resta 3 por cada exceso
+    // de velocidad y 5 por cada incidente; 85 o más es bueno, 60 o más regular y menos de 60 riesgo
     const base = rating > 0 ? rating * 20 : 80;
 
     const score = Math.max(0, Math.min(100, Math.round(base - overspeedEvents * 3 - incidents * 5)));

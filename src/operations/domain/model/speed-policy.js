@@ -3,20 +3,24 @@ export const SPEED_LIMIT_KMH = 60;
 
 export const SPEED_WARNING_KMH = 48;
 
+// devuelve 'overspeed', 'warning' o 'normal' según la velocidad
 export function speedStatus(speedKmh) {
     if (speedKmh > SPEED_LIMIT_KMH) return 'overspeed';
     if (speedKmh > SPEED_WARNING_KMH) return 'warning';
     return 'normal';
 }
 
+// evalúa al conductor con su calificación y el historial de turnos
 export function assessDriver({ rating = 0, shifts = [] } = {}) {
     // suma de excesos, incidentes y la velocidad máxima registrada
     const overspeedEvents = shifts.reduce((total, shift) => total + (shift.overspeedEvents ?? 0), 0);
     const incidents = shifts.reduce((total, shift) => total + (shift.incidents ?? 0), 0);
     const maxSpeedKmh = shifts.reduce((max, shift) => Math.max(max, shift.maxSpeedKmh ?? 0), 0);
 
+    // sirve tanto para entidades Shift como para objetos simples
     const averageOf = (shift) => shift.averageSpeed ?? shift.averageSpeedKmh ?? 0;
     const speeds = shifts.map(averageOf).filter(speed => speed > 0);
+    // promedio de las velocidades medias, con un decimal
     const averageSpeedKmh = speeds.length
         ? Math.round(speeds.reduce((total, speed) => total + speed, 0) / speeds.length * 10) / 10
         : null;
